@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParkEase — Parking Slot Management</title>
+<style>
+  :root{
+    --bg:#f3f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --navy:#0b1736; --navy2:#13244f; --accent:#facc15; --accent-ink:#422006;
+    --green:#16a34a; --green-bg:#dcfce7; --red:#dc2626; --red-bg:#fee2e2;
+    --blue:#2563eb; --blue-bg:#dbeafe; --violet:#7c3aed; --violet-bg:#ede9fe;
+    --radius:16px; --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  button,input{font:inherit}
+  svg{display:block}
+
+  /* ---------- Header ---------- */
+  header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:22px 32px 90px}
+  .top{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:24px}
+  .brand h1{margin:0;font-size:20px;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;font-size:13px;color:#94a3b8}
+  .clock{font-variant-numeric:tabular-nums;color:#cbd5e1;font-size:14px;background:rgba(255,255,255,.07);padding:8px 14px;border-radius:999px}
+
+  main{max-width:1200px;margin:-66px auto 40px;padding:0 24px}
+
+  /* ---------- Stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+  .stat{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:center}
+  .stat .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none}
+  .stat .num{font-size:26px;font-weight:700;line-height:1.1}
+  .stat .lbl{font-size:13px;color:var(--muted)}
+  .bar{height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden;width:120px}
+  .bar i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .4s}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:22px;align-items:start}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .sub{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .side{display:flex;flex-direction:column;gap:22px}
+
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+  .input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;outline:none;transition:border .2s,box-shadow .2s;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-bg)}
+  .input::placeholder{text-transform:none;letter-spacing:0;font-weight:400;color:#94a3b8}
+
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}
+  .type{border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:.2s;background:#fff}
+  .type:hover{border-color:#cbd5e1}
+  .type.active{border-color:var(--blue);background:var(--blue-bg)}
+  .type b{display:block;font-size:14px}
+  .type small{color:var(--muted);font-size:12px}
+
+  .btn{width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;cursor:pointer;transition:transform .1s,filter .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{filter:brightness(1.25)}
+  .btn-accent{background:var(--accent);color:var(--accent-ink)}
+  .btn-accent:hover{filter:brightness(.95)}
+  .btn-ghost{background:var(--bg);color:var(--ink)}
+  .row{display:flex;gap:10px}
+  .row .btn{width:auto;padding:12px 16px}
+
+  .search-result{margin-top:12px;font-size:14px;padding:12px 14px;border-radius:12px;display:none}
+  .search-result.ok{display:block;background:var(--green-bg);color:#14532d}
+  .search-result.no{display:block;background:var(--red-bg);color:#7f1d1d}
+
+  /* ---------- Tabs ---------- */
+  .tabs{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:12px;width:max-content;margin-bottom:18px;flex-wrap:wrap}
+  .tab{border:0;background:transparent;padding:8px 16px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--muted)}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .legend{display:flex;gap:14px;font-size:13px;color:var(--muted);align-items:center}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+
+  /* ---------- Parking lot ---------- */
+  .zone{margin-bottom:22px}
+  .zone-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:10px;color:#334155}
+  .zone-title .pill{font-weight:600;font-size:12px;padding:3px 10px;border-radius:999px}
+  .lot{background:#334155;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(5,1fr);gap:0;position:relative}
+  .slot{border-left:2px dashed rgba(255,255,255,.55);padding:10px 10px 12px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:default;position:relative;transition:background .2s}
+  .slot:last-child{border-right:2px dashed rgba(255,255,255,.55)}
+  .slot .no{color:var(--accent);font-weight:800;font-size:13px;letter-spacing:1px}
+  .slot.free .veh{opacity:.18}
+  .slot.free .tag{color:#86efac;font-size:12px;font-weight:700;letter-spacing:1.5px}
+  .slot.busy{cursor:pointer}
+  .slot.busy:hover{background:rgba(255,255,255,.06)}
+  .slot.busy .veh{animation:drive .45s ease-out}
+  .slot.hl{background:rgba(250,204,21,.2);box-shadow:inset 0 0 0 2px var(--accent);border-radius:8px}
+  @keyframes drive{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+  .plate{background:#fff;color:#111;border:2px solid #111;border-radius:5px;font-weight:800;font-size:11px;padding:2px 6px;letter-spacing:.8px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .elapsed{color:#cbd5e1;font-size:11px;margin-top:4px;text-align:center}
+
+  /* ---------- Tables ---------- */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+  td{padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  .badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+  .b-car{background:var(--blue-bg);color:var(--blue)}
+  .b-bike{background:var(--violet-bg);color:var(--violet)}
+  .mono{font-family:Consolas,"Courier New",monospace;font-weight:700;letter-spacing:.5px}
+  .link{background:none;border:0;color:var(--red);font-weight:600;cursor:pointer;padding:0}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .empty div{font-size:36px;margin-bottom:6px}
+
+  /* ---------- Modal (bill) ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .overlay.show{display:flex;animation:fade .2s}
+  @keyframes fade{from{opacity:0}}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:380px;overflow:hidden;animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.94);opacity:0}}
+  .receipt-head{background:var(--navy);color:#fff;padding:22px;text-align:center}
+  .receipt-head .ok{width:52px;height:52px;border-radius:50%;background:var(--green);display:grid;place-items:center;margin:0 auto 10px;font-size:26px}
+  .receipt-head h3{margin:0;font-size:18px}
+  .receipt-head p{margin:4px 0 0;color:#94a3b8;font-size:13px}
+  .receipt{padding:20px 24px}
+  .receipt .line{display:flex;justify-content:space-between;padding:7px 0;font-size:14px}
+  .receipt .line span:first-child{color:var(--muted)}
+  .receipt .line span:last-child{font-weight:600}
+  .receipt hr{border:0;border-top:2px dashed var(--line);margin:10px 0}
+  .total{display:flex;justify-content:space-between;align-items:center;padding:6px 0 4px}
+  .total span{color:var(--muted);font-weight:600}
+  .total b{font-size:28px}
+  .modal .actions{padding:0 24px 22px;display:flex;gap:10px}
+
+  .confirm-body{padding:24px}
+  .confirm-body h3{margin:0 0 6px}
+  .confirm-body p{margin:0 0 18px;color:var(--muted);font-size:14px}
+
+  /* ---------- Toast ---------- */
+  .toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:60}
+  .toast{background:var(--navy);color:#fff;padding:13px 18px;border-radius:12px;box-shadow:var(--shadow);font-size:14px;display:flex;align-items:center;gap:10px;animation:slide .3s ease-out;max-width:340px}
+  .toast.err{background:var(--red)}
+  .toast.ok{background:var(--green)}
+  @keyframes slide{from{transform:translateX(30px);opacity:0}}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 30px}
+
+  @media (max-width:960px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    header{padding:18px 16px 84px}
+    main{padding:0 14px}
+    .lot{grid-template-columns:repeat(3,1fr);row-gap:12px}
+    .slot:nth-child(3n){border-right:2px dashed rgba(255,255,255,.55)}
+    .stat .num{font-size:22px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <h1>ParkEase</h1>
+        <p>Parking Slot Management System</p>
+      </div>
+    </div>
+    <div class="clock" id="clock">--</div>
+  </div>
+</header>
+
+<main>
+  <!-- Stats -->
+  <section class="stats">
+    <div class="stat">
+      <div class="ic" style="background:var(--green-bg);color:var(--green)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+      </div>
+      <div><div class="num" id="sFree">0</div><div class="lbl">Free Slots</div></div>
+    </div>
+    <div class="stat">
+      <div class="ic" style="background:var(--red-bg);color:var(--red)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17h14M6 17l1.5-6h9L18 17M7 17v2M17 17v2"/><circle cx="8.5" cy="14.5" r=".5"/><circle cx="15.5" cy="14.5" r=".5"/></svg>
+      </div>
+      <div><div class="num" id="sBusy">0</div><div class="lbl">Occupied</div></div>
+    </div>
+    <div class="stat">
+      <div class="ic" style="background:var(--blue-bg);color:var(--blue)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/><path d="M12 3v9l6 3"/></svg>
+      </div>
+      <div><div class="num" id="sOcc">0%</div><div class="lbl">Occupancy</div><div class="bar"><i id="sBar" style="width:0"></i></div></div>
+    </div>
+    <div class="stat">
+      <div class="ic" style="background:#fef9c3;color:#a16207">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12M6 9h12M13 20 6 9M6 9h3a4 4 0 0 0 0-5"/></svg>
+      </div>
+      <div><div class="num" id="sEarn">₹0</div><div class="lbl">Total Earnings</div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- Left side: forms -->
+    <aside class="side">
+      <div class="card">
+        <h2>Park a Vehicle</h2>
+        <p class="sub">Number daalo, type chuno aur slot allot ho jayega.</p>
+        <form id="parkForm" autocomplete="off">
+          <label for="pNum">Vehicle Number</label>
+          <input class="input" id="pNum" placeholder="e.g. MH12AB1234" maxlength="15" required>
+          <div class="types">
+            <div class="type active" data-type="Bike">
+              <span id="icBikeSm"></span>
+              <div><b>Bike</b><small id="rBike">₹10 / hr</small></div>
+            </div>
+            <div class="type" data-type="Car">
+              <span id="icCarSm"></span>
+              <div><b>Car</b><small id="rCar">₹20 / hr</small></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Park Vehicle</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Remove Vehicle</h2>
+        <p class="sub">Gaadi nikalo aur bill generate karo.</p>
+        <form id="removeForm" autocomplete="off">
+          <label for="rNum">Vehicle Number</label>
+          <input class="input" id="rNum" placeholder="e.g. MH12AB1234" maxlength="15" required>
+          <div style="height:14px"></div>
+          <button class="btn btn-accent" type="submit">Generate Bill</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Search Vehicle</h2>
+        <p class="sub">Pata karo gaadi kis slot me hai.</p>
+        <form id="searchForm" class="row" autocomplete="off">
+          <input class="input" id="sNum" placeholder="Vehicle number" maxlength="15" required>
+          <button class="btn btn-ghost" type="submit" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          </button>
+        </form>
+        <div class="search-result" id="searchResult"></div>
+      </div>
+    </aside>
+
+    <!-- Right side: views -->
+    <section class="card">
+      <div class="head">
+        <div class="tabs">
+          <button class="tab active" data-view="lot">Parking Lot</button>
+          <button class="tab" data-view="parked">Parked Vehicles</button>
+          <button class="tab" data-view="history">History</button>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#86efac"></i>Free</span>
+          <span><i class="dot" style="background:var(--accent)"></i>Occupied</span>
+        </div>
+      </div>
+
+      <div id="view-lot">
+        <div class="zone">
+          <div class="zone-title">Bike Zone <span class="pill" id="pBike" style="background:var(--violet-bg);color:var(--violet)"></span></div>
+          <div class="lot" id="lotBike"></div>
+        </div>
+        <div class="zone" style="margin-bottom:0">
+          <div class="zone-title">Car Zone <span class="pill" id="pCar" style="background:var(--blue-bg);color:var(--blue)"></span></div>
+          <div class="lot" id="lotCar"></div>
+        </div>
+        <p class="sub" style="margin:14px 0 0">Tip: occupied slot par click karke seedha checkout kar sakte ho.</p>
+      </div>
+
+      <div id="view-parked" hidden>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Slot</th><th>Vehicle</th><th>Type</th><th>Entry</th><th>Duration</th><th></th></tr></thead>
+          <tbody id="parkedBody"></tbody>
+        </table></div>
+      </div>
+
+      <div id="view-history" hidden>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Vehicle</th><th>Type</th><th>Entry</th><th>Exit</th><th style="text-align:right">Amount</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>Parking Slot Management · Java Project</footer>
+
+<!-- Bill modal -->
+<div class="overlay" id="billModal">
+  <div class="modal">
+    <div class="receipt-head">
+      <div class="ok">✓</div>
+      <h3>Parking Bill</h3>
+      <p>Vehicle removed successfully</p>
+    </div>
+    <div class="receipt" id="receipt"></div>
+    <div class="actions"><button class="btn btn-primary" id="closeBill">Done</button></div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="confirmModal">
+  <div class="modal">
+    <div class="confirm-body">
+      <h3>Checkout vehicle?</h3>
+      <p id="confirmText"></p>
+      <div class="row">
+        <button class="btn btn-ghost" id="cNo" style="flex:1">Cancel</button>
+        <button class="btn btn-accent" id="cYes" style="flex:1">Generate Bill</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let selectedType = "Bike";
+let currentView = "lot";
+let slotsData = [];
+
+/* ---------- Icons ---------- */
+function carSvg(size, color){
+  return `<svg width="${size}" height="${size*1.6}" viewBox="0 0 40 64">
+    <rect x="4" y="4" width="32" height="56" rx="10" fill="${color}"/>
+    <rect x="8" y="14" width="24" height="11" rx="3" fill="#1e293b" opacity=".75"/>
+    <rect x="8" y="42" width="24" height="8" rx="3" fill="#1e293b" opacity=".6"/>
+    <rect x="7" y="27" width="26" height="13" rx="2" fill="#fff" opacity=".18"/>
+    <rect x="1" y="16" width="4" height="9" rx="2" fill="#0f172a"/><rect x="35" y="16" width="4" height="9" rx="2" fill="#0f172a"/>
+    <rect x="1" y="42" width="4" height="9" rx="2" fill="#0f172a"/><rect x="35" y="42" width="4" height="9" rx="2" fill="#0f172a"/>
+  </svg>`;
+}
+function bikeSvg(size, color){
+  return `<svg width="${size}" height="${size*2}" viewBox="0 0 24 48">
+    <rect x="9" y="2" width="6" height="11" rx="3" fill="#0f172a"/>
+    <rect x="9" y="35" width="6" height="11" rx="3" fill="#0f172a"/>
+    <rect x="2" y="11" width="20" height="3" rx="1.5" fill="#94a3b8"/>
+    <rect x="6" y="13" width="12" height="24" rx="6" fill="${color}"/>
+    <circle cx="12" cy="20" r="3.4" fill="#1e293b" opacity=".75"/>
+  </svg>`;
+}
+$("icBikeSm").innerHTML = bikeSvg(14, "#7c3aed");
+$("icCarSm").innerHTML = carSvg(18, "#2563eb");
+
+/* ---------- Helpers ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function dur(sec){
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  if(h) return `${h}h ${m}m`;
+  if(m) return `${m}m ${s}s`;
+  return `${s} sec`;
+}
+function toast(msg, kind=""){
+  const t = document.createElement("div");
+  t.className = "toast " + kind;
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+async function api(path, data){
+  try{
+    const url = data ? path + "?" + new URLSearchParams(data) : path;   // jaise /api/park?number=MH12&type=Car
+    const r = await fetch(url);
+    return await r.json();
+  }catch(e){
+    toast("Server se connect nahi ho paya. Kya Java server chal raha hai?", "err");
+    return null;
+  }
+}
+
+/* ---------- Clock ---------- */
+function tick(){
+  $("clock").textContent = new Date().toLocaleString("en-IN",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+tick(); setInterval(tick, 1000);
+
+/* ---------- Render ---------- */
+async function loadSlots(){
+  const d = await api("/api/slots");
+  if(!d) return;
+  slotsData = d.slots;
+
+  const free = slotsData.filter(s => s.free).length;
+  const busy = slotsData.length - free;
+  const pct = slotsData.length ? Math.round(busy*100/slotsData.length) : 0;
+  $("sFree").textContent = free;
+  $("sBusy").textContent = busy;
+  $("sOcc").textContent = pct + "%";
+  $("sBar").style.width = pct + "%";
+
+  for (const type of ["Bike","Car"]){
+    const list = slotsData.filter(s => s.type === type);
+    const fr = list.filter(s => s.free).length;
+    $(type === "Bike" ? "pBike" : "pCar").textContent = `${fr} / ${list.length} free`;
+    $(type === "Bike" ? "lotBike" : "lotCar").innerHTML = list.map(s => {
+      const icon = type === "Car" ? carSvg(30, s.free ? "#e2e8f0" : "#facc15") : bikeSvg(20, s.free ? "#e2e8f0" : "#facc15");
+      return s.free
+        ? `<div class="slot free" data-slot="${s.slotNo}"><span class="no">P${s.slotNo}</span><div class="veh">${icon}</div><span class="tag">FREE</span></div>`
+        : `<div class="slot busy" data-slot="${s.slotNo}" data-num="${esc(s.number)}" title="Click to checkout ${esc(s.number)}">
+             <span class="no">P${s.slotNo}</span><div class="veh">${icon}</div>
+             <div style="display:flex;flex-direction:column;align-items:center;max-width:100%"><span class="plate">${esc(s.number)}</span><span class="elapsed">${dur(s.seconds)}</span></div>
+           </div>`;
+    }).join("");
+  }
+
+  const parked = slotsData.filter(s => !s.free);
+  $("parkedBody").innerHTML = parked.length ? parked.map(s => `
+    <tr>
+      <td><b>P${s.slotNo}</b></td>
+      <td class="mono">${esc(s.number)}</td>
+      <td><span class="badge ${s.type==="Car"?"b-car":"b-bike"}">${s.type}</span></td>
+      <td>${esc(s.entry)}</td>
+      <td>${dur(s.seconds)}</td>
+      <td><button class="link" data-num="${esc(s.number)}">Checkout</button></td>
+    </tr>`).join("")
+    : `<tr><td colspan="6" class="empty"><div>🅿️</div>Koi gaadi parked nahi hai.</td></tr>`;
+}
+
+async function loadHistory(){
+  const d = await api("/api/history");
+  if(!d) return;
+  const h = (d.history || []).reverse();   // latest bill pehle
+  const total = h.reduce((a, x) => a + (parseInt(x.amount) || 0), 0);
+  $("sEarn").textContent = "₹" + total.toLocaleString("en-IN");
+  $("historyBody").innerHTML = h.length ? h.map(x => `
+    <tr>
+      <td class="mono">${esc(x.number)}</td>
+      <td><span class="badge ${x.type==="Car"?"b-car":"b-bike"}">${esc(x.type)}</span></td>
+      <td>${esc(x.entry)}</td>
+      <td>${esc(x.exit)}</td>
+      <td style="text-align:right"><b>₹${esc(x.amount)}</b></td>
+    </tr>`).join("")
+    : `<tr><td colspan="5" class="empty"><div>🧾</div>Abhi tak koi history nahi hai.</td></tr>`;
+}
+
+function refresh(){ loadSlots(); loadHistory(); }
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
+  currentView = b.dataset.view;
+  for (const v of ["lot","parked","history"]) $("view-"+v).hidden = v !== currentView;
+}));
+
+/* ---------- Type selector ---------- */
+document.querySelectorAll(".type").forEach(el => el.addEventListener("click", () => {
+  document.querySelectorAll(".type").forEach(x => x.classList.toggle("active", x === el));
+  selectedType = el.dataset.type;
+}));
+
+/* ---------- Park ---------- */
+$("parkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const number = $("pNum").value.trim().toUpperCase().replace(/\s+/g, "");
+  if(!number) return;
+  const d = await api("/api/park", { number, type: selectedType });
+  if(!d) return;
+  if(d.ok){
+    toast(`✓ ${number} parked at Slot P${d.slotNo}`, "ok");
+    $("pNum").value = "";
+    await loadSlots();
+    highlight(d.slotNo);
+  } else toast(d.message, "err");
+});
+
+/* ---------- Remove / Bill ---------- */
+async function checkout(number){
+  const d = await api("/api/remove", { number });
+  if(!d) return;
+  if(!d.ok){ toast(d.message, "err"); return; }
+  const b = d.bill;
+  $("receipt").innerHTML = `
+    <div class="line"><span>Vehicle No</span><span class="mono">${esc(b.number)}</span></div>
+    <div class="line"><span>Type</span><span>${esc(b.type)}</span></div>
+    <div class="line"><span>Slot No</span><span>P${b.slotNo}</span></div>
+    <div class="line"><span>Entry</span><span>${esc(b.entry)}</span></div>
+    <div class="line"><span>Exit</span><span>${esc(b.exit)}</span></div>
+    <div class="line"><span>Duration</span><span>${dur(b.seconds)}</span></div>
+    <div class="line"><span>Charges</span><span>${b.hours} hr × ₹${b.rate}</span></div>
+    <hr>
+    <div class="total"><span>Total</span><b>₹${b.amount}</b></div>`;
+  $("billModal").classList.add("show");
+  refresh();
+}
+$("removeForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = $("rNum").value.trim();
+  if(n){ checkout(n); $("rNum").value = ""; }
+});
+$("closeBill").addEventListener("click", () => $("billModal").classList.remove("show"));
+
+/* Click on occupied slot / table checkout -> confirm */
+let pending = null;
+function askCheckout(num){
+  pending = num;
+  $("confirmText").textContent = `${num} ko parking se nikal kar bill generate karna hai?`;
+  $("confirmModal").classList.add("show");
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest(".slot.busy, .link[data-num]");
+  if(el) askCheckout(el.dataset.num);
+});
+$("cNo").addEventListener("click", () => $("confirmModal").classList.remove("show"));
+$("cYes").addEventListener("click", () => { $("confirmModal").classList.remove("show"); if(pending) checkout(pending); });
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => { if(e.target === o) o.classList.remove("show"); }));
+document.addEventListener("keydown", e => { if(e.key === "Escape") document.querySelectorAll(".overlay").forEach(o => o.classList.remove("show")); });
+
+/* ---------- Search ---------- */
+function highlight(slotNo){
+  const el = document.querySelector(`.slot[data-slot="${slotNo}"]`);
+  if(!el) return;
+  el.classList.add("hl");
+  setTimeout(() => el.classList.remove("hl"), 2500);
+}
+$("searchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const n = $("sNum").value.trim();
+  if(!n) return;
+  const d = await api("/api/search?number=" + encodeURIComponent(n));
+  if(!d) return;
+  const r = $("searchResult");
+  if(d.ok){
+    r.className = "search-result ok";
+    r.innerHTML = `<b>${esc(d.number)}</b> (${esc(d.type)}) Slot <b>P${d.slotNo}</b> me parked hai.<br><small>Entry: ${esc(d.entry)}</small>`;
+    document.querySelector('.tab[data-view="lot"]').click();
+    highlight(d.slotNo);
+  } else {
+    r.className = "search-result no";
+    r.textContent = d.message;
+  }
+});
+
+refresh();
+setInterval(loadSlots, 5000);    // har 5 sec me duration update
+</script>
+</body>
+</html>
